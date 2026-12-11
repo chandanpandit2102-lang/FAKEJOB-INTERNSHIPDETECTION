@@ -21,8 +21,10 @@ The three verification cards are the honest version of a registry lookup:
   company name and domain out of the text, links the register and the ICANN lookup, and adds the
   points only when you tick that you checked.
 
-Screenshot and PDF input are not in this version; the tabs are shown disabled rather than pretending
-to run OCR.
+- **Text, Image, and PDF tabs** let you paste an offer directly, upload/drop/paste a screenshot
+  (extracted locally if Tesseract or Windows offline OCR is available, with an image preview for
+  manual transcription otherwise), or upload a PDF (selectable text extracted locally using only the
+  Python standard library).
 
 ## Run it
 
