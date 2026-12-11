@@ -1,0 +1,3 @@
+# ILLUSTRATIVE SAMPLE - written to show a mid score. Fictional company.
+# Not a real posting. Not for data/seed_indian.csv.
+Hi, I am Rohit from Brightpath Staffing. We have an opening for a data entry executive, work from home, 20 hours a week. Pay is Rs 18,000 a month. Please send your resume to brightpathstaffing@gmail.com and we will call you for a short interview this week on 9876543210. No fee is charged at any stage.

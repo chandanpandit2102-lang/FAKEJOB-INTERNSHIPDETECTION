@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfferGuard — fake internship and job detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --primary:#00652C; --primary-container:#15803D; --on-primary:#FFFFFF;
+    --secondary-container:#FFDBCA; --on-secondary-container:#532200;
+    --error-container:#FFDAD6; --on-error-container:#93000A;
+    --bg:#F6FBF2; --surface:#FFFFFF; --surface-low:#F0F5EC; --surface-container:#EAEFE6;
+    --on-surface:#181D17; --on-surface-variant:#3F493F; --outline:#6F7A6E; --outline-variant:#BECABC;
+    --success-container:#D3FFD5; --on-success-container:#00652C;
+    --display:"Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --body:"Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono:"Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--on-surface);font-family:var(--body);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--primary);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+  header.appbar{background:var(--surface);border-bottom:1px solid var(--outline-variant)}
+  .appbar .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
+  .mark{width:38px;height:38px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .brand{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.2px;line-height:1.15}
+  .brand small{display:block;font-family:var(--body);font-weight:500;font-size:11.5px;color:var(--on-surface-variant);letter-spacing:0}
+  .appbar .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 15px;font-family:var(--body);font-weight:600;font-size:13px;border:1px solid var(--outline-variant);background:var(--surface-low);color:var(--on-surface);cursor:pointer}
+  .pill:hover{background:var(--surface-container)}
+  .pill.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+  .pill.primary:hover{background:var(--primary-container)}
+  .hero{padding:32px 0 20px}
+  .hero h1{font-family:var(--display);font-size:31px;line-height:1.16;letter-spacing:-.7px;margin:0 0 9px;max-width:760px}
+  .hero p{margin:0;color:var(--on-surface-variant);font-size:14.5px;max-width:730px}
+  .grid{display:grid;grid-template-columns:1fr;gap:18px;padding-bottom:54px}
+  @media (min-width:1000px){ .grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start} }
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:var(--surface);border:1px solid var(--outline-variant);border-radius:16px;padding:20px}
+  .tabs{display:flex;gap:6px;background:var(--surface-container);padding:4px;border-radius:999px;margin-bottom:14px}
+  .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;border-radius:999px;padding:8px 6px;font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--on-surface-variant);cursor:pointer}
+  .tab.active{background:var(--surface);color:var(--on-surface);box-shadow:0 1px 2px rgba(24,29,23,.08)}
+  .tab[disabled]{opacity:.45;cursor:not-allowed}
+  .pill[disabled]{opacity:.55;cursor:not-allowed}
+  .dropzone{border:1.5px dashed var(--outline-variant);border-radius:12px;background:var(--surface-low);padding:16px;text-align:center;margin-bottom:14px;transition:border-color .15s,background .15s}
+  .dropzone.drag{border-color:var(--primary);background:var(--success-container)}
+  .dropzone p{margin:6px 0 0;font-size:12.5px;color:var(--on-surface-variant)}
+  .dz-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .dz-preview{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .dz-preview img{max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--outline-variant);object-fit:contain;background:var(--surface)}
+  .dz-file{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--outline-variant);font-family:var(--mono);font-size:12px}
+  .dz-status{font-size:12px;color:var(--on-surface-variant);margin-top:8px}
+  .dz-status.err{color:var(--on-error-container)}
+  .dz-status.ok{color:var(--on-success-container)}
+  .inline-hint{font-size:12px;color:var(--on-error-container);margin-top:8px;display:none}
+  label.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.2px;color:var(--on-surface-variant);margin:0 0 6px}
+  textarea{width:100%;min-height:210px;resize:vertical;border:1px solid var(--outline-variant);border-radius:12px;background:var(--surface);padding:13px 14px;font-family:var(--body);font-size:14px;line-height:1.55;color:var(--on-surface)}
+  textarea:focus, input.f:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:var(--primary)}
+  input.f{width:100%;border:1px solid var(--outline-variant);border-radius:12px;background:var(--surface);padding:10px 12px;font-family:var(--mono);font-size:12.5px;color:var(--on-surface)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media (max-width:520px){.two{grid-template-columns:1fr}}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;align-items:center}
+  .count{font-size:12px;color:var(--outline);margin-right:auto}
+  .trust{display:flex;gap:9px;align-items:flex-start;background:var(--surface-low);border:1px solid var(--outline-variant);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:12.5px;color:var(--on-surface-variant)}
+  .trust svg{flex:0 0 auto;color:var(--primary);margin-top:1px}
+  .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;letter-spacing:.2px}
+  .badge.vhigh,.badge.high{background:var(--error-container);color:var(--on-error-container)}
+  .badge.caution{background:var(--secondary-container);color:var(--on-secondary-container)}
+  .badge.low{background:var(--success-container);color:var(--on-success-container)}
+  .scoreline{font-family:var(--mono);font-size:13px;color:var(--on-surface-variant);white-space:nowrap}
+  .verdict h2{font-family:var(--display);font-size:22px;line-height:1.25;letter-spacing:-.3px;margin:13px 0 7px}
+  .verdict p.sum{margin:0;color:var(--on-surface-variant);font-size:14px}
+  .meter{height:8px;border-radius:999px;background:var(--surface-container);overflow:hidden;margin:15px 0 0;display:flex}
+  .meter i{display:block;height:100%}
+  .advice{border-radius:12px;padding:13px 15px;margin-top:15px;display:flex;gap:10px;align-items:flex-start}
+  .advice.vhigh,.advice.high{background:var(--error-container);color:var(--on-error-container)}
+  .advice.caution{background:var(--secondary-container);color:var(--on-secondary-container)}
+  .advice.low{background:var(--success-container);color:var(--on-success-container)}
+  .advice .k{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:3px}
+  .advice p{margin:0;font-size:13px}
+  .advice svg{flex:0 0 auto;margin-top:2px}
+  .vrow{display:grid;grid-template-columns:1fr;gap:11px}
+  @media (min-width:640px){ .vrow{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .vcard{border:1px solid var(--outline-variant);border-radius:14px;padding:13px;background:var(--surface);display:flex;flex-direction:column;gap:7px;min-width:0}
+  .vhead{display:flex;align-items:center;gap:7px;color:var(--on-surface-variant);font-size:11.5px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+  .vhead svg{color:var(--outline);flex:0 0 auto}
+  .vval{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere;color:var(--on-surface);min-width:0}
+  .vnote{font-size:11.5px;color:var(--on-surface-variant);margin:0;line-height:1.45;overflow-wrap:anywhere;min-width:0}
+  .tick{display:flex;gap:8px;align-items:flex-start;border-top:1px dashed var(--outline-variant);padding-top:8px;margin-top:1px;font-size:12px;cursor:pointer;line-height:1.4}
+  .tick input{margin:2px 0 0}
+  .status{font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--surface-container);color:var(--on-surface-variant);display:inline-block}
+  .status.bad{background:var(--error-container);color:var(--on-error-container)}
+  .status.ok{background:var(--success-container);color:var(--on-success-container)}
+  .sechead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 9px}
+  .sechead h3{font-family:var(--display);font-size:15.5px;margin:0;letter-spacing:-.2px}
+  .sechead span{font-size:11.5px;color:var(--outline);font-family:var(--mono)}
+  .sig{border:1px solid var(--outline-variant);border-radius:14px;padding:13px;background:var(--surface);display:flex;gap:11px}
+  .sig .ic{width:32px;height:32px;border-radius:10px;background:var(--surface-low);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--on-surface-variant)}
+  .sig h4{margin:0;font-family:var(--display);font-size:14px;line-height:1.3}
+  .sig .q{margin:6px 0 4px;font-size:12.5px;color:var(--on-surface-variant);border-left:3px solid var(--outline-variant);padding-left:9px;font-style:italic}
+  .sig .why{font-size:11.5px;color:var(--outline);margin:0}
+  .pts{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--on-surface-variant);background:var(--surface-low);border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:flex-start}
+  .green{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--on-success-container);margin:4px 0}
+  .green svg{flex:0 0 auto;margin-top:2px}
+  details.disc{margin-top:4px;font-size:12px;color:var(--on-surface-variant)}
+  details.disc summary{cursor:pointer;color:var(--outline)}
+  .empty{color:var(--on-surface-variant);text-align:center;padding:40px 10px;font-size:14px}
+  .chk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--surface-container)}
+  .chk:first-of-type{border-top:none;padding-top:2px}
+  .chk b{font-size:13px;font-weight:600}
+  .chk span{grid-column:1;font-size:12px;color:var(--on-surface-variant);line-height:1.4}
+  .chk a{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:11.5px;font-family:var(--mono)}
+  footer.foot{border-top:1px solid var(--outline-variant);background:var(--surface);padding:18px 0 34px;color:var(--on-surface-variant);font-size:12.5px}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="wrap">
+    <div class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+    <div class="brand">OfferGuard<small>Fake internship and job detector</small></div>
+    <div class="spacer"></div>
+    <button type="button" class="pill" id="btn-scam">Sample scam</button>
+    <button type="button" class="pill" id="btn-verified">Sample verified</button>
+  </div>
+</header>
+
+<div class="wrap hero">
+  <h1>Check an internship or job offer before you reply</h1>
+  <p>Paste the message, the posting or the offer letter. You get a risk score out of 100, the exact lines that pushed it up, and the registry checks worth running yourself.</p>
+</div>
+
+<div class="wrap grid">
+  <section class="col" aria-label="The offer">
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="How the offer arrived">
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-mode="text"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Text</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-mode="image"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Image</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-mode="pdf"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>PDF</button>
+      </div>
+
+      <div id="file-panel" class="dropzone" hidden>
+        <input type="file" id="file-input" hidden>
+        <strong id="dz-title" style="font-size:13.5px">Upload or drop an image</strong>
+        <p id="dz-sub">Select a screenshot or paste one with Ctrl+V. Text is extracted locally if offline OCR is available.</p>
+        <div class="dz-actions">
+          <button type="button" class="pill" id="btn-choose-file">Choose file</button>
+          <button type="button" class="pill" id="btn-remove-file" hidden>Remove file</button>
+        </div>
+        <div class="dz-preview" id="dz-preview" hidden></div>
+        <div class="dz-status" id="dz-status" hidden></div>
+      </div>
+
+      <label class="lbl" for="text">The offer, as it reached you</label>
+      <textarea id="text" placeholder="Paste the WhatsApp message, the email, or the posting here..."></textarea>
+      <div class="inline-hint" id="text-hint" role="alert"></div>
+
+      <div class="two">
+        <div>
+          <label class="lbl" for="company">Company name <span style="font-weight:400">(optional)</span></label>
+          <input class="f" id="company" placeholder="used for the MCA lookup">
+        </div>
+        <div>
+          <label class="lbl" for="gstin">GST number <span style="font-weight:400">(optional)</span></label>
+          <input class="f" id="gstin" placeholder="27AAPFU0939F1ZV">
+        </div>
+      </div>
+
+      <div class="actions">
+        <span class="count" id="count"></span>
+        <button type="button" class="pill" id="clear">Clear</button>
+        <button type="button" class="pill primary" id="go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></svg>Check this offer</button>
+      </div>
+
+      <div class="trust">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>The score is computed here, on this machine, from 29 rules. Nothing is sent anywhere. The GST, MCA and domain checks are links you open yourself: the tool never claims to have looked them up, and it takes your answer as a tick.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sechead"><h3>What to check next</h3><span>five public checks</span></div>
+      <div class="chk"><b>MCA master data</b><span>Search the company name. If it is not registered, stop.</span><a href="https://www.mca.gov.in/content/mca/global/en/mca/master-data/MDS.html" target="_blank" rel="noopener">mca.gov.in</a></div>
+      <div class="chk"><b>GST portal</b><span>Search the GSTIN or the legal name for an active registration.</span><a href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener">gst.gov.in</a></div>
+      <div class="chk"><b>Domain age</b><span>Under six months old behind a hiring drive is a warning.</span><a href="https://lookup.icann.org/en/lookup" target="_blank" rel="noopener">lookup.icann.org</a></div>
+      <div class="chk"><b>Search the claim</b><span>Company name plus "scam", and the phone number on its own.</span><a id="chk-search" href="https://www.google.com/search?q=" target="_blank" rel="noopener">search</a></div>
+      <div class="chk"><b>Ask for paper</b><span>An offer on letterhead with a CIN and an HR contact on the company site.</span><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
+    </div>
+  </section>
+
+  <section class="col" id="report" aria-label="Report" aria-live="polite">
+    <div class="card"><div class="empty">Nothing checked yet. Paste an offer on the left, or load one of the two samples.</div></div>
+  </section>
+</div>
+
+<footer class="foot">
+  <div class="wrap">OfferGuard does not accuse anyone. It reports a risk score, the rules that fired and the lines that fired them, and what to check next. A high score means stop and verify; it is not proof, and a low score is not a guarantee. If money has already moved, call 1930 or file at <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a>.</div>
+</footer>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I = {
+  money:'<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+  process:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/>',
+  identity:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  terms:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
+  pressure:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  channel:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',
+  data:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/>',
+  alert:'<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/>',
+  check:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M9 6h.01M15 6h.01M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/>',
+  globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/>',
+  receipt:'<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 3 2V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h6"/>'
+};
+const svg = (n, s) => `<svg width="${s||18}" height="${s||18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||I.info}</svg>`;
+const GICON = {Money:'money', Process:'process', Identity:'identity', Terms:'terms', Pressure:'pressure', Channel:'channel', Data:'data'};
+const BAND = {
+  'Very high':{cls:'vhigh', badge:'Very high risk — do not proceed',
+    title:'Treat this as a scam until it is proven otherwise',
+    advice:'Do not pay, do not send documents, do not share an OTP and do not share your screen. If money has already moved, call 1930 or file at cybercrime.gov.in.'},
+  'High':{cls:'high', badge:'High risk — verify before you reply',
+    title:'Several flags together. Do not send documents.',
+    advice:'Check the company on MCA, check the domain age, and ask for the offer on company letterhead with a CIN and an HR contact on the company website.'},
+  'Caution':{cls:'caution', badge:'Caution — verify before you reply',
+    title:'One or two soft flags. Check the company and the person.',
+    advice:'Nothing here is decisive. Verify the company on MCA, check how old the domain is, and confirm the recruiter exists on the company website before you send anything.'},
+  'Low':{cls:'low', badge:'No red flags — still verify',
+    title:'Nothing fired. That is not the same as genuine.',
+    advice:'No rule fired, which means this message avoids the usual patterns. Check the company on MCA and the domain anyway before you share documents.'}
+};
+let last = null;
+
+function vcard(o){
+  const cls = o.tone === 'bad' ? 'status bad' : (o.tone === 'ok' ? 'status ok' : 'status');
+  return `<div class="vcard">
+    <div class="vhead">${svg(o.icon,14)} ${esc(o.title)}</div>
+    <div><span class="${cls}">${esc(o.status)}</span></div>
+    <div class="vval">${esc(o.value || '—')}</div>
+    <p class="vnote">${o.note}</p>
+    ${o.tick || ''}
+    <p class="vnote" style="margin-top:auto;padding-top:2px"><a href="${esc(o.link)}" target="_blank" rel="noopener">Open the lookup</a></p>
+  </div>`;
+}
+function render(r){
+  const report = $('#report');
+  if(!r || !r.characters){
+    report.innerHTML = '<div class="card"><div class="empty">Nothing checked yet. Paste an offer on the left, or load one of the two samples.</div></div>';
+    return;
+  }
+  const b = BAND[r.band] || BAND['Caution'];
+  const v = r.verification || {};
+  const mca = (r.manual || []).find(m => m.id === 'I4') || {checked:false};
+  const age = (r.manual || []).find(m => m.id === 'I5') || {checked:false};
+  const gstMap = {empty:['No GSTIN given',''], bad_format:['Invalid format','bad'], bad_checksum:['Checksum failed','bad'], checksum_ok:['Checksum ok','ok']};
+  const gst = gstMap[v.gstin_status] || gstMap.empty;
+
+  const n = r.flags.length;
+  let summary;
+  if(!n) summary = 'None of the 29 rules fired on this text.';
+  else {
+    const groups = [...new Set(r.flags.map(f=>f.group))].slice(0,3).map(g=>g.toLowerCase()).join(', ');
+    if(r.decisive && r.raw_total < r.score) summary = `${n} of 29 rules fired, ${r.raw_total} points, raised to ${r.score} by the decisive rule. Strongest groups: ${groups}.`;
+    else if(r.capped) summary = `${n} of 29 rules fired, ${r.raw_total} points, capped at 100. Strongest groups: ${groups}.`;
+    else summary = `${n} of 29 rules fired, ${r.score} points. Strongest groups: ${groups}.`;
+  }
+  const pct = Math.max(2, r.score);
+
+  let html = `<div class="card verdict">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+      <span class="badge ${b.cls}">${svg(b.cls === 'low' ? 'check' : 'alert',14)} ${esc(b.badge)}</span>
+      <span class="scoreline">Risk score: ${r.score} / 100</span>
+    </div>
+    <h2>${esc(b.title)}</h2>
+    <p class="sum">${esc(summary)}</p>
+    <div class="meter"><i style="width:${pct}%;background:${b.cls==='low'?'#1f6b3f':(b.cls==='caution'?'#9B4500':'#BA1A1A')}"></i></div>
+    <div class="advice ${b.cls}">${svg(b.cls === 'low' ? 'check' : 'alert',17)}
+      <div><span class="k">Recommended action</span><p>${esc(b.advice)}</p></div>
+    </div>
+    ${r.decisive ? `<p class="vnote" style="margin-top:10px">A decisive rule fired. A money request or an OTP request alone forces the score to 75 or above, whatever the other rules say.</p>` : ''}
+  </div>`;
+
+  html += `<div class="card">
+    <div class="sechead"><h3>Verification checks</h3><span>1 computed · 2 yours</span></div>
+    <div class="vrow">
+      ${vcard({icon:'receipt', title:'GST number', status:gst[0], tone:gst[1], value:v.gstin || 'none given',
+        note:esc(v.gstin_note || 'No GSTIN in the message or in the box.'),
+        link:v.gst_link || 'https://services.gst.gov.in/services/searchtp'})}
+      ${vcard({icon:'building', title:'Company listing', status:mca.checked ? 'You marked not listed' : 'Not checked',
+        tone:mca.checked ? 'bad' : '', value:v.company || 'no company name found',
+        note:'MCA master data. The tool cannot query it; open the register, then tick the box and the points go in.',
+        tick:`<label class="tick"><input type="checkbox" data-rule="I4" ${mca.checked?'checked':''}><span>Not found in MCA (+14)</span></label>`,
+        link:v.mca_link || 'https://www.mca.gov.in/content/mca/global/en/mca/master-data/MDS.html'})}
+      ${vcard({icon:'globe', title:'Market presence', status:age.checked ? 'You marked under 6 months' : 'Not checked',
+        tone:age.checked ? 'bad' : '', value:v.domain || 'no company domain in the message',
+        note:'Domain age from ICANN, and whatever you find searching the company. You check it; the tick adds the points.',
+        tick:`<label class="tick"><input type="checkbox" data-rule="I5" ${age.checked?'checked':''}><span>Domain under 6 months old (+10)</span></label>`,
+        link:v.domain_link || 'https://lookup.icann.org/en/lookup'})}
+    </div>
+  </div>`;
+
+  if(n){
+    html += `<div class="card"><div class="sechead"><h3>Signals detected in this offer</h3><span>${n} ${n===1?'finding':'findings'} · ${r.raw_total} pts</span></div>
+      <div style="display:flex;flex-direction:column;gap:10px">`;
+    for(const f of r.flags){
+      html += `<div class="sig">
+        <div class="ic">${svg(GICON[f.group] || 'info',16)}</div>
+        <div style="min-width:0">
+          <h4>${esc(f.label)}</h4>
+          <div class="q">${esc(f.evidence)}</div>
+          <p class="why">${esc(f.why)}</p>
+        </div>
+        <span class="pts">+${f.points}</span>
+      </div>`;
+    }
+    html += `</div></div>`;
+  }
+
+  if(r.green && r.green.length){
+    html += `<div class="card"><div class="sechead"><h3>Signals in its favour</h3><span>no points removed</span></div>`;
+    for(const g of r.green) html += `<div class="green">${svg('check',14)}<span>${esc(g)}</span></div>`;
+    html += `<p class="vnote" style="margin-top:8px">These are shown, not subtracted. A scam can copy a real company's registration details, so a clean detail does not lower the score.</p></div>`;
+  }
+
+  if(r.suppressed && r.suppressed.length){
+    html += `<div class="card"><details class="disc"><summary>Considered and discounted (${r.suppressed.length})</summary>`;
+    for(const s of r.suppressed) html += `<div class="vnote" style="margin-top:6px"><b>${esc(s.id)}</b> ${esc(s.label)} — ${esc(s.reason)}: <i>${esc(s.evidence)}</i></div>`;
+    html += `</details></div>`;
+  }
+
+  report.innerHTML = html;
+  report.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => run()));
+  updateSearchLink(v.company || $('#company').value.trim());
+}
+
+function updateSearchLink(company){
+  const link = $('#chk-search');
+  if(!link) return;
+  const q = company ? `"${company}" scam` : '';
+  link.href = 'https://www.google.com/search?q=' + encodeURIComponent(q);
+}
+
+function showHint(msg){
+  const h = $('#text-hint');
+  if(!msg){ h.style.display = 'none'; h.textContent = ''; return; }
+  h.textContent = msg;
+  h.style.display = 'block';
+}
+
+let mode = 'text';
+let currentFileUrl = null;
+
+function setMode(next){
+  mode = next;
+  document.querySelectorAll('.tab[data-mode]').forEach(btn => {
+    const active = btn.dataset.mode === mode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  const panel = $('#file-panel');
+  const input = $('#file-input');
+  if(mode === 'text'){
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  if(mode === 'image'){
+    $('#dz-title').textContent = 'Upload, drop, or paste an image';
+    $('#dz-sub').textContent = 'Select a screenshot (PNG, JPG, WebP) or paste with Ctrl+V. Text is extracted locally if offline OCR is available.';
+    input.accept = 'image/*';
+  } else {
+    $('#dz-title').textContent = 'Upload or drop a PDF offer letter';
+    $('#dz-sub').textContent = 'Select a PDF document. Selectable text is extracted locally in Python with no external uploads.';
+    input.accept = '.pdf,application/pdf';
+  }
+}
+
+function clearFile(){
+  if(currentFileUrl){ URL.revokeObjectURL(currentFileUrl); currentFileUrl = null; }
+  $('#file-input').value = '';
+  $('#dz-preview').innerHTML = '';
+  $('#dz-preview').hidden = true;
+  $('#btn-remove-file').hidden = true;
+  const st = $('#dz-status');
+  st.hidden = true;
+  st.className = 'dz-status';
+  st.textContent = '';
+}
+
+function setFileStatus(msg, tone){
+  const st = $('#dz-status');
+  st.textContent = msg;
+  st.className = 'dz-status' + (tone ? ' ' + tone : '');
+  st.hidden = !msg;
+}
+
+function formatBytes(bytes){
+  if(bytes < 1024) return bytes + ' B';
+  if(bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function readAsDataUrl(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read the selected file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleFile(file){
+  if(!file) return;
+  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  const isImg = file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i.test(file.name);
+  if(mode === 'pdf' && !isPdf){
+    setFileStatus('Please choose a PDF file (.pdf).', 'err');
+    return;
+  }
+  if(mode === 'image' && !isImg){
+    if(isPdf){ setMode('pdf'); }
+    else { setFileStatus('Please choose an image file (PNG, JPG, WebP, BMP).', 'err'); return; }
+  }
+  clearFile();
+  const preview = $('#dz-preview');
+  if(isImg){
+    currentFileUrl = URL.createObjectURL(file);
+    const img = document.createElement('img');
+    img.src = currentFileUrl;
+    img.alt = file.name || 'Uploaded offer image';
+    preview.appendChild(img);
+  } else {
+    const badge = document.createElement('div');
+    badge.className = 'dz-file';
+    badge.textContent = `${file.name} (${formatBytes(file.size)})`;
+    preview.appendChild(badge);
+  }
+  preview.hidden = false;
+  $('#btn-remove-file').hidden = false;
+  setFileStatus('Extracting text locally...', '');
+
+  try {
+    const dataUrl = await readAsDataUrl(file);
+    const res = await fetch('/api/extract', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        kind: isPdf ? 'pdf' : 'image',
+        filename: file.name || (isPdf ? 'offer.pdf' : 'offer.png'),
+        data_base64: dataUrl
+      })
+    });
+    const out = await res.json();
+    if(!res.ok){
+      setFileStatus(out.note || out.error || 'Extraction failed.', 'err');
+      return;
+    }
+    if(out.ok && out.text){
+      $('#text').value = out.text;
+      countChars();
+      showHint('');
+      setFileStatus(out.note || 'Text extracted.', 'ok');
+      await run({resetManual: true});
+    } else {
+      setFileStatus(out.note || 'No text could be extracted. Paste the text below.', 'err');
+      $('#text').focus();
+    }
+  } catch (err) {
+    setFileStatus('Could not reach the local server to extract text.', 'err');
+  }
+}
+
+async function run(opts = {}){
+  const textVal = $('#text').value;
+  if(!textVal.trim()){
+    showHint('Paste an offer message or extract text from a file first.');
+    $('#text').focus();
+    return;
+  }
+  showHint('');
+  const goBtn = $('#go');
+  const prevHtml = goBtn.innerHTML;
+  goBtn.disabled = true;
+  goBtn.textContent = 'Checking...';
+  const body = {
+    text: textVal,
+    company: $('#company').value,
+    gstin: $('#gstin').value,
+    checks: {}
+  };
+  if(!opts.resetManual){
+    $('#report').querySelectorAll('input[type=checkbox]').forEach(cb => { body.checks[cb.dataset.rule] = cb.checked; });
+  }
+  try {
+    const res = await fetch('/api/score', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    if(!res.ok) throw new Error('Server returned ' + res.status);
+    const r = await res.json();
+    last = r;
+    render(r);
+  } catch (err) {
+    $('#report').innerHTML = `<div class="card"><div class="advice high">${svg('alert',17)}<div><span class="k">Error</span><p>Could not score this offer (${esc(err.message)}). Make sure the local server is running.</p></div></div></div>`;
+  } finally {
+    goBtn.disabled = false;
+    goBtn.innerHTML = prevHtml;
+  }
+}
+
+function countChars(){
+  const c = $('#text').value.trim().length;
+  $('#count').textContent = c ? c + ' characters' : '';
+  if(c) showHint('');
+}
+
+async function loadSample(query){
+  const btnScam = $('#btn-scam');
+  const btnVerified = $('#btn-verified');
+  btnScam.disabled = true;
+  btnVerified.disabled = true;
+  try {
+    const res = await fetch('/api/samples');
+    if(!res.ok) throw new Error('Could not load samples');
+    const list = await res.json();
+    let hit;
+    if(typeof query === 'number'){
+      hit = list[query - 1] || list[0];
+    } else {
+      hit = list.find(s => s.name.toLowerCase().includes(query)) || list[0];
+    }
+    if(!hit) return;
+    setMode('text');
+    clearFile();
+    $('#company').value = '';
+    $('#gstin').value = '';
+    $('#text').value = hit.text;
+    countChars();
+    await run({resetManual: true});
+  } catch (err) {
+    $('#report').innerHTML = `<div class="card"><div class="advice high">${svg('alert',17)}<div><span class="k">Error</span><p>Could not load sample (${esc(err.message)}).</p></div></div></div>`;
+  } finally {
+    btnScam.disabled = false;
+    btnVerified.disabled = false;
+  }
+}
+
+document.querySelectorAll('.tab[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => setMode(btn.dataset.mode));
+});
+$('#btn-choose-file').onclick = () => $('#file-input').click();
+$('#btn-remove-file').onclick = () => clearFile();
+$('#file-input').addEventListener('change', e => {
+  if(e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+});
+const dz = $('#file-panel');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag');
+  if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+document.addEventListener('paste', e => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if(!items) return;
+  for(const item of items){
+    if(item.type && item.type.startsWith('image/')){
+      const file = item.getAsFile();
+      if(file){
+        setMode('image');
+        handleFile(file);
+        e.preventDefault();
+        break;
+      }
+    }
+  }
+});
+
+$('#go').onclick = () => run();
+$('#clear').onclick = () => {
+  $('#text').value = '';
+  $('#company').value = '';
+  $('#gstin').value = '';
+  clearFile();
+  showHint('');
+  countChars();
+  updateSearchLink('');
+  last = null;
+  render(null);
+};
+$('#btn-scam').onclick = () => loadSample('internship');
+$('#btn-verified').onclick = () => loadSample('genuine posting');
+$('#text').addEventListener('input', countChars);
+$('#text').addEventListener('keydown', e => { if((e.metaKey||e.ctrlKey) && e.key === 'Enter') run(); });
+
+(function boot(){
+  const p = new URLSearchParams(location.search);
+  const s = p.get('sample');
+  const idx = s ? parseInt(s, 10) : NaN;
+  if(s === '1') $('#btn-scam').click();
+  else if(s === '3') $('#btn-verified').click();
+  else if(idx >= 1 && idx <= 5) loadSample(idx);
+  else if($('#text').value.trim()) run();
+})();
+</script>
+</body>
+</html>

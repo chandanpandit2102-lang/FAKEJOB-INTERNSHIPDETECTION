@@ -1,0 +1,22 @@
+# ILLUSTRATIVE SAMPLE - a fictional company, written to show how the scoring reads.
+# Not a real posting. Not for data/seed_indian.csv.
+Subject: INTERNSHIP CONFIRMATION - Batch Code AX-2291
+
+Dear Candidate,
+
+Congratulations. Your CV has been selected for the Data Analyst Internship at Vertexa Solutions. This is a direct selection, no interview is required for this batch.
+
+Position: Data Analyst Intern (Remote)
+Duration: 4 weeks
+Stipend: Rs 28,000 per month
+Work from home. Immediate joining.
+
+To confirm your seat, a refundable registration fee of Rs 1,588 is required. Payment is accepted on UPI: vertexa.hr@okhdfcbank. Limited seats are available for this batch and the offer expires today.
+
+Please share your Aadhaar card photo and bank details for salary processing.
+
+For any queries, contact our HR on WhatsApp: wa.me/919000000000
+
+Regards,
+HR Team
+vertexa.hr@gmail.com

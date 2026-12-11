@@ -1,0 +1,14 @@
+# ILLUSTRATIVE SAMPLE - a fictional company, written to show how a clean posting reads.
+# Not a real posting. Not for data/seed_indian.csv.
+Graduate Engineer Trainee - Power Electronics
+Nimbus Analytics Pvt Ltd | Bengaluru (Hybrid)
+
+We are looking for a 2027-batch graduate to join our embedded systems team. You will report to the Engineering Manager and work out of our Bengaluru office three days a week.
+
+What you will do: build and test firmware for motor control boards, write test plans, and work with the hardware team on bring-up.
+
+What we ask: B.E. in EEE or ECE, familiarity with C and Python, and one project you can explain end to end.
+
+Stipend: Rs 25,000 per month for the first six months, reviewed after that.
+
+How to apply: apply on our careers page at https://nimbusanalytics.example/careers and quote the role title. Our recruiter will write to you from a nimbusanalytics.example address. We never ask for a fee, and we never ask for an OTP.

@@ -1,0 +1,3 @@
+# ILLUSTRATIVE SAMPLE - written to show how a clean recruiter message reads.
+# Not a real posting. Not for data/seed_indian.csv.
+Hi Sarthak, this is Meera from Nimbus Analytics. We saw your application for the Graduate Engineer Trainee role and would like to schedule a 30 minute call with our Engineering Manager this week. Please reply with two slots that suit you. The interview will be on Google Meet, and you can reach me on the office number below my signature.
