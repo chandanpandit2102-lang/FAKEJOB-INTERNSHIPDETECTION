@@ -44,13 +44,15 @@ straight into a sample, use `http://127.0.0.1:8000/?sample=1` (samples 1 to 5).
 ```
 src/rules.py       29 rules in 7 groups, points, and the two manual checks
 src/extract.py     pulls out email domains, links, UPI IDs, phone numbers, money amounts
-src/score.py       adds the points, applies the decisive floor, picks the band, builds the evidence
-src/app.py         a local web server, standard library only
+src/score.py       adds the points, fuses v2 model probability (60/40), applies decisive floor
+src/model.py       optional v2 TF-IDF + LogisticRegression trainer/predictor (EMSCAD + Indian)
+src/app.py         local web server (standard library only) with SQLite history logging
 src/ui.html        the one page (OfferGuard)
-src/evaluate.py    scores your labelled set and prints the results table
+src/evaluate.py    scores your labelled set, writes eval/holdout_report.md
 data/seed_indian.csv   your labelled examples (header only until you fill it)
+eval/holdout_report.md holdout confusion matrix and error analysis
 samples/           5 illustrative texts for a demo, not for the dataset
-tests/             16 tests: the library shape, the decisive floor, negation, bands
+tests/             unit tests for rules, scoring fusion, PDF extraction, and API endpoints
 report/REPORT-TEMPLATE.md  the report skeleton, with the numbers left as placeholders
 ```
 
@@ -112,9 +114,10 @@ as "flagged" at a score of 50 or more. Copy the holdout numbers into the report.
 
 ## Limits, stated plainly
 
-- **Rules only.** There is no trained classifier in this version. A model trained on labelled data
-  would catch phrasings the rules miss, and would also be less explainable. That trade was made
-  deliberately, and it belongs in the report under future scope.
+- **Rules + optional v2 classifier.** Out of the box, scoring uses the 29 explainable rules with
+  zero external dependencies. Once you install `requirements-ml.txt` and train `src/model.py --train`
+  on EMSCAD + `data/seed_indian.csv`, `score.py` fuses `60% rules + 40% model probability` while
+  still enforcing the 75+ decisive floor on money or OTP requests.
 - **English only.** Hindi and Hinglish messages, where a lot of the real ones live, are not covered.
 - **Patterns, not proof.** A high score means "stop and verify". A low score means "no rule fired",
   not "this is genuine". A scammer who copies a real company's registration details can score low.
@@ -127,7 +130,7 @@ as "flagged" at a score of 50 or more. Copy the holdout numbers into the report.
 ## Sources
 
 - Vidros, Kolias, Kambourakis, "Automatic Detection of Online Recruitment Frauds", *Future Internet*
-  9(1):6, 2017. doi.org/10.3390/fi9010006 (the EMSCAD dataset, not used in this version).
+  9(1):6, 2017. doi.org/10.3390/fi9010006 (EMSCAD dataset, supported by `src/model.py`).
 - I4C (MHA) advisory on fake job-offer SMS, 29 Aug 2022, cybercrime.gov.in.
 - MCA master data search, mca.gov.in. GST taxpayer search, gst.gov.in. ICANN domain lookup,
   lookup.icann.org.

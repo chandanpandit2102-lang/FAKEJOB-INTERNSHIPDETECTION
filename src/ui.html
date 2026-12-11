@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OfferGuard — fake internship and job detector</title>
+<title>OfferGuard — Fake Job and Internship Detection System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --primary:#00652C; --primary-container:#15803D; --on-primary:#FFFFFF;
-    --secondary-container:#FFDBCA; --on-secondary-container:#532200;
-    --error-container:#FFDAD6; --on-error-container:#93000A;
-    --bg:#F6FBF2; --surface:#FFFFFF; --surface-low:#F0F5EC; --surface-container:#EAEFE6;
-    --on-surface:#181D17; --on-surface-variant:#3F493F; --outline:#6F7A6E; --outline-variant:#BECABC;
-    --success-container:#D3FFD5; --on-success-container:#00652C;
+    --navy:#0F172A; --navy-soft:#1E293B;
+    --primary:#1D4ED8; --primary-container:#2563EB; --on-primary:#FFFFFF;
+    --secondary-container:#FEF3C7; --on-secondary-container:#92400E;
+    --error-container:#FEE2E2; --on-error-container:#991B1B;
+    --success-container:#DCFCE7; --on-success-container:#166534;
+    --info-container:#DBEAFE; --on-info-container:#1E40AF;
+    --bg:#F1F5F9; --surface:#FFFFFF; --surface-low:#F8FAFC; --surface-container:#E2E8F0;
+    --on-surface:#0F172A; --on-surface-variant:#475569; --outline:#64748B; --outline-variant:#CBD5E1;
     --display:"Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --body:"Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --mono:"Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -24,31 +26,38 @@
   body{background:var(--bg);color:var(--on-surface);font-family:var(--body);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
   a{color:var(--primary);text-decoration:none}
   a:hover{text-decoration:underline}
-  .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
-  header.appbar{background:var(--surface);border-bottom:1px solid var(--outline-variant)}
-  .appbar .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
-  .mark{width:38px;height:38px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-  .brand{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.2px;line-height:1.15}
-  .brand small{display:block;font-family:var(--body);font-weight:500;font-size:11.5px;color:var(--on-surface-variant);letter-spacing:0}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+
+  header.appbar{background:var(--navy);color:#fff;border-bottom:1px solid var(--navy-soft)}
+  .appbar .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+  .mark{width:40px;height:40px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto;box-shadow:0 2px 8px rgba(37,99,235,.35)}
+  .brand{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.2px;line-height:1.15;color:#fff}
+  .brand small{display:block;font-family:var(--body);font-weight:500;font-size:11.5px;color:#94A3B8;letter-spacing:0}
   .appbar .spacer{flex:1}
-  .pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 15px;font-family:var(--body);font-weight:600;font-size:13px;border:1px solid var(--outline-variant);background:var(--surface-low);color:var(--on-surface);cursor:pointer}
+  .appbar .pill{background:var(--navy-soft);border-color:#334155;color:#E2E8F0}
+  .appbar .pill:hover{background:#334155}
+
+  .pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 15px;font-family:var(--body);font-weight:600;font-size:13px;border:1px solid var(--outline-variant);background:var(--surface-low);color:var(--on-surface);cursor:pointer;transition:background .15s,border-color .15s}
   .pill:hover{background:var(--surface-container)}
   .pill.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
   .pill.primary:hover{background:var(--primary-container)}
-  .hero{padding:32px 0 20px}
-  .hero h1{font-family:var(--display);font-size:31px;line-height:1.16;letter-spacing:-.7px;margin:0 0 9px;max-width:760px}
-  .hero p{margin:0;color:var(--on-surface-variant);font-size:14.5px;max-width:730px}
+  .pill[disabled]{opacity:.55;cursor:not-allowed}
+
+  .hero{padding:28px 0 18px}
+  .hero h1{font-family:var(--display);font-size:30px;line-height:1.16;letter-spacing:-.7px;margin:0 0 8px;max-width:780px;color:var(--navy)}
+  .hero p{margin:0;color:var(--on-surface-variant);font-size:14.5px;max-width:760px}
+
   .grid{display:grid;grid-template-columns:1fr;gap:18px;padding-bottom:54px}
-  @media (min-width:1000px){ .grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start} }
+  @media (min-width:1020px){ .grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start} }
   .col{display:flex;flex-direction:column;gap:14px;min-width:0}
-  .card{background:var(--surface);border:1px solid var(--outline-variant);border-radius:16px;padding:20px}
+  .card{background:var(--surface);border:1px solid var(--outline-variant);border-radius:16px;padding:20px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+
   .tabs{display:flex;gap:6px;background:var(--surface-container);padding:4px;border-radius:999px;margin-bottom:14px}
   .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;border-radius:999px;padding:8px 6px;font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--on-surface-variant);cursor:pointer}
-  .tab.active{background:var(--surface);color:var(--on-surface);box-shadow:0 1px 2px rgba(24,29,23,.08)}
-  .tab[disabled]{opacity:.45;cursor:not-allowed}
-  .pill[disabled]{opacity:.55;cursor:not-allowed}
+  .tab.active{background:var(--surface);color:var(--navy);box-shadow:0 1px 2px rgba(15,23,42,.1)}
+
   .dropzone{border:1.5px dashed var(--outline-variant);border-radius:12px;background:var(--surface-low);padding:16px;text-align:center;margin-bottom:14px;transition:border-color .15s,background .15s}
-  .dropzone.drag{border-color:var(--primary);background:var(--success-container)}
+  .dropzone.drag{border-color:var(--primary);background:var(--info-container)}
   .dropzone p{margin:6px 0 0;font-size:12.5px;color:var(--on-surface-variant)}
   .dz-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
   .dz-preview{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -58,25 +67,43 @@
   .dz-status.err{color:var(--on-error-container)}
   .dz-status.ok{color:var(--on-success-container)}
   .inline-hint{font-size:12px;color:var(--on-error-container);margin-top:8px;display:none}
+
   label.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.2px;color:var(--on-surface-variant);margin:0 0 6px}
-  textarea{width:100%;min-height:210px;resize:vertical;border:1px solid var(--outline-variant);border-radius:12px;background:var(--surface);padding:13px 14px;font-family:var(--body);font-size:14px;line-height:1.55;color:var(--on-surface)}
+  textarea{width:100%;min-height:200px;resize:vertical;border:1px solid var(--outline-variant);border-radius:12px;background:var(--surface);padding:13px 14px;font-family:var(--body);font-size:14px;line-height:1.55;color:var(--on-surface)}
   textarea:focus, input.f:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:var(--primary)}
   input.f{width:100%;border:1px solid var(--outline-variant);border-radius:12px;background:var(--surface);padding:10px 12px;font-family:var(--mono);font-size:12.5px;color:var(--on-surface)}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
   @media (max-width:520px){.two{grid-template-columns:1fr}}
-  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;align-items:center}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;align-items:center;flex-wrap:wrap}
   .count{font-size:12px;color:var(--outline);margin-right:auto}
+
+  .progress-wrap{margin-top:12px;height:4px;border-radius:999px;background:var(--surface-container);overflow:hidden;display:none}
+  .progress-wrap.active{display:block}
+  .progress-bar{height:100%;width:40%;background:var(--primary);border-radius:999px;animation:indet 1.1s infinite ease-in-out}
+  @keyframes indet{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
+
   .trust{display:flex;gap:9px;align-items:flex-start;background:var(--surface-low);border:1px solid var(--outline-variant);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:12.5px;color:var(--on-surface-variant)}
   .trust svg{flex:0 0 auto;color:var(--primary);margin-top:1px}
+
   .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;letter-spacing:.2px}
   .badge.vhigh,.badge.high{background:var(--error-container);color:var(--on-error-container)}
   .badge.caution{background:var(--secondary-container);color:var(--on-secondary-container)}
   .badge.low{background:var(--success-container);color:var(--on-success-container)}
-  .scoreline{font-family:var(--mono);font-size:13px;color:var(--on-surface-variant);white-space:nowrap}
-  .verdict h2{font-family:var(--display);font-size:22px;line-height:1.25;letter-spacing:-.3px;margin:13px 0 7px}
-  .verdict p.sum{margin:0;color:var(--on-surface-variant);font-size:14px}
-  .meter{height:8px;border-radius:999px;background:var(--surface-container);overflow:hidden;margin:15px 0 0;display:flex}
-  .meter i{display:block;height:100%}
+  .badge.info{background:var(--info-container);color:var(--on-info-container)}
+  .scoreline{font-family:var(--mono);font-size:12.5px;color:var(--on-surface-variant);white-space:nowrap}
+
+  .verdict-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .gauge{position:relative;width:106px;height:106px;flex:0 0 auto}
+  .gauge svg{transform:rotate(-90deg)}
+  .gauge-track{fill:none;stroke:var(--surface-container);stroke-width:9}
+  .gauge-fill{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .7s ease}
+  .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .gauge-num{font-family:var(--display);font-weight:700;font-size:24px;line-height:1;color:var(--navy)}
+  .gauge-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--outline);margin-top:3px}
+  .verdict-info{flex:1;min-width:220px}
+  .verdict h2{font-family:var(--display);font-size:21px;line-height:1.25;letter-spacing:-.3px;margin:8px 0 6px;color:var(--navy)}
+  .verdict p.sum{margin:0;color:var(--on-surface-variant);font-size:13.5px}
+
   .advice{border-radius:12px;padding:13px 15px;margin-top:15px;display:flex;gap:10px;align-items:flex-start}
   .advice.vhigh,.advice.high{background:var(--error-container);color:var(--on-error-container)}
   .advice.caution{background:var(--secondary-container);color:var(--on-secondary-container)}
@@ -84,11 +111,12 @@
   .advice .k{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:3px}
   .advice p{margin:0;font-size:13px}
   .advice svg{flex:0 0 auto;margin-top:2px}
+
   .vrow{display:grid;grid-template-columns:1fr;gap:11px}
   @media (min-width:640px){ .vrow{grid-template-columns:repeat(3,minmax(0,1fr))} }
   .vcard{border:1px solid var(--outline-variant);border-radius:14px;padding:13px;background:var(--surface);display:flex;flex-direction:column;gap:7px;min-width:0}
   .vhead{display:flex;align-items:center;gap:7px;color:var(--on-surface-variant);font-size:11.5px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
-  .vhead svg{color:var(--outline);flex:0 0 auto}
+  .vhead svg{color:var(--primary);flex:0 0 auto}
   .vval{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere;color:var(--on-surface);min-width:0}
   .vnote{font-size:11.5px;color:var(--on-surface-variant);margin:0;line-height:1.45;overflow-wrap:anywhere;min-width:0}
   .tick{display:flex;gap:8px;align-items:flex-start;border-top:1px dashed var(--outline-variant);padding-top:8px;margin-top:1px;font-size:12px;cursor:pointer;line-height:1.4}
@@ -96,33 +124,55 @@
   .status{font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--surface-container);color:var(--on-surface-variant);display:inline-block}
   .status.bad{background:var(--error-container);color:var(--on-error-container)}
   .status.ok{background:var(--success-container);color:var(--on-success-container)}
-  .sechead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 9px}
-  .sechead h3{font-family:var(--display);font-size:15.5px;margin:0;letter-spacing:-.2px}
+  .status.warn{background:var(--secondary-container);color:var(--on-secondary-container)}
+
+  .sechead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 10px;flex-wrap:wrap}
+  .sechead h3{font-family:var(--display);font-size:15.5px;margin:0;letter-spacing:-.2px;color:var(--navy)}
   .sechead span{font-size:11.5px;color:var(--outline);font-family:var(--mono)}
+
+  .meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .meta-item{background:var(--surface-low);border:1px solid var(--outline-variant);border-radius:10px;padding:9px 11px}
+  .meta-item small{display:block;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;color:var(--outline)}
+  .meta-item b{display:block;font-size:12.5px;color:var(--navy);margin-top:2px;overflow-wrap:anywhere}
+
+  .chk-group{border:1px solid var(--outline-variant);border-radius:12px;padding:12px;margin-top:10px}
+  .chk-group.green{border-color:#86EFAC;background:#F0FDF4}
+  .chk-group.red{border-color:#FCA5A5;background:#FEF2F2}
+  .chk-group.yellow{border-color:#FCD34D;background:#FFFBEB}
+  .chk-title{font-family:var(--display);font-weight:700;font-size:13px;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between}
+  .chk-row{padding:7px 0;border-top:1px solid rgba(15,23,42,.08);font-size:12.5px}
+  .chk-row:first-of-type{border-top:none;padding-top:2px}
+  .chk-row b{color:var(--navy)}
+  .chk-row .why{color:var(--on-surface-variant);font-size:12px;margin-top:2px}
+
+  table.rectbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.rectbl th, table.rectbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--surface-container);vertical-align:top}
+  table.rectbl th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--outline);background:var(--surface-low)}
+
   .sig{border:1px solid var(--outline-variant);border-radius:14px;padding:13px;background:var(--surface);display:flex;gap:11px}
-  .sig .ic{width:32px;height:32px;border-radius:10px;background:var(--surface-low);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--on-surface-variant)}
-  .sig h4{margin:0;font-family:var(--display);font-size:14px;line-height:1.3}
-  .sig .q{margin:6px 0 4px;font-size:12.5px;color:var(--on-surface-variant);border-left:3px solid var(--outline-variant);padding-left:9px;font-style:italic}
+  .sig .ic{width:32px;height:32px;border-radius:10px;background:var(--info-container);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--primary)}
+  .sig h4{margin:0;font-family:var(--display);font-size:14px;line-height:1.3;color:var(--navy)}
+  .sig .q{margin:6px 0 4px;font-size:12.5px;color:var(--on-surface-variant);border-left:3px solid var(--primary);padding-left:9px;font-style:italic}
   .sig .why{font-size:11.5px;color:var(--outline);margin:0}
-  .pts{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--on-surface-variant);background:var(--surface-low);border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:flex-start}
-  .green{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--on-success-container);margin:4px 0}
-  .green svg{flex:0 0 auto;margin-top:2px}
+  .pts{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--on-error-container);background:var(--error-container);border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:flex-start}
+
   details.disc{margin-top:4px;font-size:12px;color:var(--on-surface-variant)}
-  details.disc summary{cursor:pointer;color:var(--outline)}
-  .empty{color:var(--on-surface-variant);text-align:center;padding:40px 10px;font-size:14px}
+  details.disc summary{cursor:pointer;color:var(--primary);font-weight:600}
+  .empty{color:var(--on-surface-variant);text-align:center;padding:44px 14px;font-size:14px}
   .chk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--surface-container)}
   .chk:first-of-type{border-top:none;padding-top:2px}
-  .chk b{font-size:13px;font-weight:600}
+  .chk b{font-size:13px;font-weight:600;color:var(--navy)}
   .chk span{grid-column:1;font-size:12px;color:var(--on-surface-variant);line-height:1.4}
   .chk a{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:11.5px;font-family:var(--mono)}
-  footer.foot{border-top:1px solid var(--outline-variant);background:var(--surface);padding:18px 0 34px;color:var(--on-surface-variant);font-size:12.5px}
+  footer.foot{border-top:1px solid var(--outline-variant);background:var(--navy);padding:18px 0 34px;color:#CBD5E1;font-size:12.5px}
+  footer.foot a{color:#93C5FD}
 </style>
 </head>
 <body>
 <header class="appbar">
   <div class="wrap">
     <div class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
-    <div class="brand">OfferGuard<small>Fake internship and job detector</small></div>
+    <div class="brand">OfferGuard<small>Fake Job and Internship Detection System</small></div>
     <div class="spacer"></div>
     <button type="button" class="pill" id="btn-scam">Sample scam</button>
     <button type="button" class="pill" id="btn-verified">Sample verified</button>
@@ -130,8 +180,8 @@
 </header>
 
 <div class="wrap hero">
-  <h1>Check an internship or job offer before you reply</h1>
-  <p>Paste the message, the posting or the offer letter. You get a risk score out of 100, the exact lines that pushed it up, and the registry checks worth running yourself.</p>
+  <h1>Analyze any job offer or internship before you reply</h1>
+  <p>Upload a PDF, screenshot, or paste the offer text. OfferGuard runs NLP entity extraction, 15-parameter verification, explainable scoring, and generates a downloadable PDF report.</p>
 </div>
 
 <div class="wrap grid">
@@ -156,7 +206,7 @@
       </div>
 
       <label class="lbl" for="text">The offer, as it reached you</label>
-      <textarea id="text" placeholder="Paste the WhatsApp message, the email, or the posting here..."></textarea>
+      <textarea id="text" placeholder="Paste the WhatsApp message, the email, or the offer letter text here..."></textarea>
       <div class="inline-hint" id="text-hint" role="alert"></div>
 
       <div class="two">
@@ -176,9 +226,11 @@
         <button type="button" class="pill primary" id="go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></svg>Check this offer</button>
       </div>
 
+      <div class="progress-wrap" id="progress-wrap" aria-hidden="true"><div class="progress-bar"></div></div>
+
       <div class="trust">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <span>The score is computed here, on this machine, from 29 rules. Nothing is sent anywhere. The GST, MCA and domain checks are links you open yourself: the tool never claims to have looked them up, and it takes your answer as a tick.</span>
+        <span>Explainable analysis: missing details are marked yellow ("Could Not Verify"), never assumed fake. External MCA, GST, and ICANN checks remain honest user-verified links.</span>
       </div>
     </div>
 
@@ -188,17 +240,17 @@
       <div class="chk"><b>GST portal</b><span>Search the GSTIN or the legal name for an active registration.</span><a href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener">gst.gov.in</a></div>
       <div class="chk"><b>Domain age</b><span>Under six months old behind a hiring drive is a warning.</span><a href="https://lookup.icann.org/en/lookup" target="_blank" rel="noopener">lookup.icann.org</a></div>
       <div class="chk"><b>Search the claim</b><span>Company name plus "scam", and the phone number on its own.</span><a id="chk-search" href="https://www.google.com/search?q=" target="_blank" rel="noopener">search</a></div>
-      <div class="chk"><b>Ask for paper</b><span>An offer on letterhead with a CIN and an HR contact on the company site.</span><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
+      <div class="chk"><b>Report cyber fraud</b><span>Call 1930, file at cybercrime.gov.in, or report numbers on Chakshu.</span><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a></div>
     </div>
   </section>
 
   <section class="col" id="report" aria-label="Report" aria-live="polite">
-    <div class="card"><div class="empty">Nothing checked yet. Paste an offer on the left, or load one of the two samples.</div></div>
+    <div class="card"><div class="empty">Nothing checked yet. Paste an offer, upload a PDF/image on the left, or load a sample above.</div></div>
   </section>
 </div>
 
 <footer class="foot">
-  <div class="wrap">OfferGuard does not accuse anyone. It reports a risk score, the rules that fired and the lines that fired them, and what to check next. A high score means stop and verify; it is not proof, and a low score is not a guarantee. If money has already moved, call 1930 or file at <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a>.</div>
+  <div class="wrap">OfferGuard does not accuse anyone. It reports a genuineness score, risk indicators, and verification checklists. A high risk score means stop and verify; a low risk score is not a guarantee. If money has already moved, call 1930, file at <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a>, or report the number on <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener">Sanchar Saathi Chakshu</a>.</div>
 </footer>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -216,25 +268,27 @@ const I = {
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M9 6h.01M15 6h.01M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/>',
   globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/>',
-  receipt:'<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 3 2V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h6"/>'
+  receipt:'<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 3 2V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h6"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
 };
 const svg = (n, s) => `<svg width="${s||18}" height="${s||18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||I.info}</svg>`;
 const GICON = {Money:'money', Process:'process', Identity:'identity', Terms:'terms', Pressure:'pressure', Channel:'channel', Data:'data'};
 const BAND = {
-  'Very high':{cls:'vhigh', badge:'Very high risk — do not proceed',
+  'Very high':{cls:'vhigh', badge:'High fraud risk — do not proceed',
     title:'Treat this as a scam until it is proven otherwise',
-    advice:'Do not pay, do not send documents, do not share an OTP and do not share your screen. If money has already moved, call 1930 or file at cybercrime.gov.in.'},
+    advice:'Do not pay, do not send documents, do not share an OTP and do not share your screen. If money has already moved, call 1930, file at cybercrime.gov.in, or report the number on Sanchar Saathi Chakshu (sancharsaathi.gov.in).'},
   'High':{cls:'high', badge:'High risk — verify before you reply',
     title:'Several flags together. Do not send documents.',
     advice:'Check the company on MCA, check the domain age, and ask for the offer on company letterhead with a CIN and an HR contact on the company website.'},
-  'Caution':{cls:'caution', badge:'Caution — verify before you reply',
-    title:'One or two soft flags. Check the company and the person.',
+  'Caution':{cls:'caution', badge:'Requires additional verification',
+    title:'One or two soft flags. Verify the company and recruiter.',
     advice:'Nothing here is decisive. Verify the company on MCA, check how old the domain is, and confirm the recruiter exists on the company website before you send anything.'},
-  'Low':{cls:'low', badge:'No red flags — still verify',
-    title:'Nothing fired. That is not the same as genuine.',
-    advice:'No rule fired, which means this message avoids the usual patterns. Check the company on MCA and the domain anyway before you share documents.'}
+  'Low':{cls:'low', badge:'Higher confidence in legitimacy',
+    title:'No red flags fired — still verify independently.',
+    advice:'No rule fired, which means this message avoids the usual scam patterns. Check the company on MCA and the domain anyway before you share documents.'}
 };
 let last = null;
+let currentDocName = 'Pasted Text';
 
 function vcard(o){
   const cls = o.tone === 'bad' ? 'status bad' : (o.tone === 'ok' ? 'status ok' : 'status');
@@ -247,65 +301,134 @@ function vcard(o){
     <p class="vnote" style="margin-top:auto;padding-top:2px"><a href="${esc(o.link)}" target="_blank" rel="noopener">Open the lookup</a></p>
   </div>`;
 }
+
+function renderChecklistGroup(title, items, toneClass, emptyText){
+  let html = `<div class="chk-group ${toneClass}"><div class="chk-title"><span>${esc(title)}</span><span>${items.length}</span></div>`;
+  if(!items.length){
+    html += `<div class="chk-row"><span class="why">${esc(emptyText)}</span></div>`;
+  } else {
+    for(const item of items){
+      html += `<div class="chk-row"><b>${esc(item.name)}</b>: <span>${esc(item.value)}</span><div class="why">${esc(item.reason)}</div></div>`;
+    }
+  }
+  return html + `</div>`;
+}
+
 function render(r){
   const report = $('#report');
   if(!r || !r.characters){
-    report.innerHTML = '<div class="card"><div class="empty">Nothing checked yet. Paste an offer on the left, or load one of the two samples.</div></div>';
+    report.innerHTML = '<div class="card"><div class="empty">Nothing checked yet. Paste an offer, upload a PDF/image on the left, or load a sample above.</div></div>';
     return;
   }
   const b = BAND[r.band] || BAND['Caution'];
   const v = r.verification || {};
+  const ent = r.entities || {};
+  const chk = r.checklists || {correct:[], suspicious:[], missing:[]};
+  const recs = r.recommendations || [];
+  const params = r.parameters || [];
   const mca = (r.manual || []).find(m => m.id === 'I4') || {checked:false};
   const age = (r.manual || []).find(m => m.id === 'I5') || {checked:false};
   const gstMap = {empty:['No GSTIN given',''], bad_format:['Invalid format','bad'], bad_checksum:['Checksum failed','bad'], checksum_ok:['Checksum ok','ok']};
   const gst = gstMap[v.gstin_status] || gstMap.empty;
 
+  const genScore = (r.genuineness_score !== undefined) ? r.genuineness_score : Math.max(0, 100 - r.score);
+  const genBand = r.genuineness_band || b.badge;
+  const radius = 44;
+  const circ = 2 * Math.PI * radius;
+  const offset = circ * (1 - genScore / 100);
+  const gaugeColor = genScore >= 80 ? '#16A34A' : (genScore >= 60 ? '#2563EB' : (genScore >= 40 ? '#D97706' : '#DC2626'));
+
   const n = r.flags.length;
   let summary;
-  if(!n) summary = 'None of the 29 rules fired on this text.';
+  if(!n) summary = 'None of the 29 fraud rules fired on this text.';
   else {
     const groups = [...new Set(r.flags.map(f=>f.group))].slice(0,3).map(g=>g.toLowerCase()).join(', ');
-    if(r.decisive && r.raw_total < r.score) summary = `${n} of 29 rules fired, ${r.raw_total} points, raised to ${r.score} by the decisive rule. Strongest groups: ${groups}.`;
-    else if(r.capped) summary = `${n} of 29 rules fired, ${r.raw_total} points, capped at 100. Strongest groups: ${groups}.`;
-    else summary = `${n} of 29 rules fired, ${r.score} points. Strongest groups: ${groups}.`;
+    if(r.decisive && r.raw_total < r.score) summary = `${n} of 29 rules fired (${r.raw_total} pts, raised to ${r.score} by decisive rule). Strongest groups: ${groups}.`;
+    else if(r.capped) summary = `${n} of 29 rules fired (${r.raw_total} pts, capped at 100). Strongest groups: ${groups}.`;
+    else summary = `${n} of 29 rules fired (${r.score} risk pts). Strongest groups: ${groups}.`;
   }
-  const pct = Math.max(2, r.score);
 
   let html = `<div class="card verdict">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
-      <span class="badge ${b.cls}">${svg(b.cls === 'low' ? 'check' : 'alert',14)} ${esc(b.badge)}</span>
-      <span class="scoreline">Risk score: ${r.score} / 100</span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span class="badge ${b.cls}">${svg(b.cls === 'low' ? 'check' : 'alert',14)} ${esc(genBand)}</span>
+        <span class="badge info">${esc(r.document_type_label || 'Document')}</span>
+      </div>
+      <button type="button" class="pill" id="btn-download-pdf">${svg('download',14)} Download PDF Report</button>
     </div>
-    <h2>${esc(b.title)}</h2>
-    <p class="sum">${esc(summary)}</p>
-    <div class="meter"><i style="width:${pct}%;background:${b.cls==='low'?'#1f6b3f':(b.cls==='caution'?'#9B4500':'#BA1A1A')}"></i></div>
+    <div class="verdict-top">
+      <div class="gauge" aria-label="Genuineness score ${genScore} out of 100">
+        <svg width="106" height="106" viewBox="0 0 106 106">
+          <circle class="gauge-track" cx="53" cy="53" r="${radius}"></circle>
+          <circle class="gauge-fill" cx="53" cy="53" r="${radius}" stroke="${gaugeColor}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle>
+        </svg>
+        <div class="gauge-center"><span class="gauge-num">${genScore}</span><span class="gauge-lbl">Genuineness</span></div>
+      </div>
+      <div class="verdict-info">
+        <div class="scoreline">Document: ${esc(currentDocName)} · Fraud risk: ${r.score} / 100</div>
+        <h2>${esc(b.title)}</h2>
+        <p class="sum">${esc(summary)}</p>
+        ${r.model_prob !== null && r.model_prob !== undefined ? `<p class="vnote" style="margin-top:6px">Second-opinion ML classifier: ${Math.round(r.model_prob * 100)}% fraud probability (${esc(r.fusion)} — rules ${r.rules_score}/100).</p>` : ''}
+      </div>
+    </div>
     <div class="advice ${b.cls}">${svg(b.cls === 'low' ? 'check' : 'alert',17)}
       <div><span class="k">Recommended action</span><p>${esc(b.advice)}</p></div>
     </div>
-    ${r.decisive ? `<p class="vnote" style="margin-top:10px">A decisive rule fired. A money request or an OTP request alone forces the score to 75 or above, whatever the other rules say.</p>` : ''}
+    ${r.decisive ? `<p class="vnote" style="margin-top:10px">A decisive rule fired. A money demand or an OTP request alone forces the fraud risk to 75+ (genuineness 25 or below).</p>` : ''}
   </div>`;
 
   html += `<div class="card">
-    <div class="sechead"><h3>Verification checks</h3><span>1 computed · 2 yours</span></div>
+    <div class="sechead"><h3>Extracted document details (NLP)</h3><span>${esc(r.document_type_label || 'Offer')}</span></div>
+    <div class="meta-grid">
+      <div class="meta-item"><small>Company</small><b>${esc(ent.company || 'Not detected')}</b></div>
+      <div class="meta-item"><small>Recruiter</small><b>${esc((ent.recruiter_names||[]).join(', ') || 'Not detected')}</b></div>
+      <div class="meta-item"><small>Role / Title</small><b>${esc((ent.job_titles||[]).join(', ') || 'Not detected')}</b></div>
+      <div class="meta-item"><small>Salary / Stipend</small><b>${esc((ent.money||[]).join(', ') || 'Not detected')}</b></div>
+      <div class="meta-item"><small>Email(s)</small><b>${esc((ent.emails||[]).join(', ') || 'Not detected')}</b></div>
+      <div class="meta-item"><small>Phone(s)</small><b>${esc((ent.phones||[]).join(', ') || 'Not detected')}</b></div>
+      <div class="meta-item"><small>Location</small><b>${esc((ent.locations||[]).join(', ') || 'Not detected')}</b></div>
+      <div class="meta-item"><small>Joining / Duration</small><b>${esc([...(ent.joining_dates||[]), ...(ent.durations||[])].join(' · ') || 'Not detected')}</b></div>
+    </div>
+  </div>`;
+
+  html += `<div class="card">
+    <div class="sechead"><h3>Detailed verification checklist</h3><span>Green · Red · Yellow</span></div>
+    ${renderChecklistGroup('Correct details', chk.correct || [], 'green', 'No verified positive details found yet.')}
+    ${renderChecklistGroup('Incorrect or suspicious details', chk.suspicious || [], 'red', 'No suspicious details detected.')}
+    ${renderChecklistGroup('Missing or unverified details (not treated as fake)', chk.missing || [], 'yellow', 'No missing details.')}
+  </div>`;
+
+  if(recs.length){
+    html += `<div class="card">
+      <div class="sechead"><h3>Automated correction & recommendations</h3><span>${recs.length} items</span></div>
+      <div style="overflow-x:auto"><table class="rectbl">
+        <thead><tr><th>Parameter</th><th>Detected issue</th><th>Recommended action</th></tr></thead>
+        <tbody>${recs.map(x => `<tr><td><b>${esc(x.parameter)}</b></td><td>${esc(x.issue)}</td><td>${esc(x.recommendation)}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  }
+
+  html += `<div class="card">
+    <div class="sechead"><h3>External verification checks</h3><span>1 computed · 2 yours</span></div>
     <div class="vrow">
       ${vcard({icon:'receipt', title:'GST number', status:gst[0], tone:gst[1], value:v.gstin || 'none given',
         note:esc(v.gstin_note || 'No GSTIN in the message or in the box.'),
         link:v.gst_link || 'https://services.gst.gov.in/services/searchtp'})}
-      ${vcard({icon:'building', title:'Company listing', status:mca.checked ? 'You marked not listed' : 'Not checked',
+      ${vcard({icon:'building', title:'Company listing', status:mca.checked ? 'You marked not listed' : 'Could Not Verify',
         tone:mca.checked ? 'bad' : '', value:v.company || 'no company name found',
-        note:'MCA master data. The tool cannot query it; open the register, then tick the box and the points go in.',
-        tick:`<label class="tick"><input type="checkbox" data-rule="I4" ${mca.checked?'checked':''}><span>Not found in MCA (+14)</span></label>`,
+        note:'MCA master data. Open the register to check, then tick if missing.',
+        tick:`<label class="tick"><input type="checkbox" data-rule="I4" ${mca.checked?'checked':''}><span>Not found in MCA (+14 risk)</span></label>`,
         link:v.mca_link || 'https://www.mca.gov.in/content/mca/global/en/mca/master-data/MDS.html'})}
-      ${vcard({icon:'globe', title:'Market presence', status:age.checked ? 'You marked under 6 months' : 'Not checked',
+      ${vcard({icon:'globe', title:'Domain age', status:age.checked ? 'You marked under 6 months' : 'Could Not Verify',
         tone:age.checked ? 'bad' : '', value:v.domain || 'no company domain in the message',
-        note:'Domain age from ICANN, and whatever you find searching the company. You check it; the tick adds the points.',
-        tick:`<label class="tick"><input type="checkbox" data-rule="I5" ${age.checked?'checked':''}><span>Domain under 6 months old (+10)</span></label>`,
+        note:'Domain age from ICANN. Open the lookup, then tick if under 6 months old.',
+        tick:`<label class="tick"><input type="checkbox" data-rule="I5" ${age.checked?'checked':''}><span>Domain under 6 months old (+10 risk)</span></label>`,
         link:v.domain_link || 'https://lookup.icann.org/en/lookup'})}
     </div>
   </div>`;
 
   if(n){
-    html += `<div class="card"><div class="sechead"><h3>Signals detected in this offer</h3><span>${n} ${n===1?'finding':'findings'} · ${r.raw_total} pts</span></div>
+    html += `<div class="card"><div class="sechead"><h3>Signals detected in this offer</h3><span>${n} ${n===1?'finding':'findings'} · ${r.raw_total} risk pts</span></div>
       <div style="display:flex;flex-direction:column;gap:10px">`;
     for(const f of r.flags){
       html += `<div class="sig">
@@ -321,10 +444,13 @@ function render(r){
     html += `</div></div>`;
   }
 
-  if(r.green && r.green.length){
-    html += `<div class="card"><div class="sechead"><h3>Signals in its favour</h3><span>no points removed</span></div>`;
-    for(const g of r.green) html += `<div class="green">${svg('check',14)}<span>${esc(g)}</span></div>`;
-    html += `<p class="vnote" style="margin-top:8px">These are shown, not subtracted. A scam can copy a real company's registration details, so a clean detail does not lower the score.</p></div>`;
+  if(params.length){
+    html += `<div class="card"><details class="disc"><summary>Parameter-wise evaluation & sources (${params.filter(p=>p.relevant).length} active, ${params.filter(p=>!p.relevant).length} skipped)</summary>
+      <div style="overflow-x:auto;margin-top:8px"><table class="rectbl">
+        <thead><tr><th>Parameter</th><th>Status</th><th>Source</th></tr></thead>
+        <tbody>${params.map(p => `<tr><td>${esc(p.name)}</td><td><span class="status ${p.status==='correct'?'ok':(p.status==='suspicious'?'bad':(p.status==='missing'||p.status==='unverified'?'warn':''))}">${esc(p.status)}</span></td><td>${esc(p.source)}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </details></div>`;
   }
 
   if(r.suppressed && r.suppressed.length){
@@ -335,7 +461,43 @@ function render(r){
 
   report.innerHTML = html;
   report.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => run()));
+  const dlBtn = $('#btn-download-pdf');
+  if(dlBtn) dlBtn.addEventListener('click', () => downloadPdfReport());
   updateSearchLink(v.company || $('#company').value.trim());
+}
+
+async function downloadPdfReport(){
+  const btn = $('#btn-download-pdf');
+  if(!btn || !last) return;
+  const prev = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = 'Generating PDF...';
+  try {
+    const body = {
+      text: $('#text').value,
+      company: $('#company').value,
+      gstin: $('#gstin').value,
+      document_name: currentDocName,
+      checks: {}
+    };
+    $('#report').querySelectorAll('input[type=checkbox]').forEach(cb => { body.checks[cb.dataset.rule] = cb.checked; });
+    const res = await fetch('/api/report-pdf', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    if(!res.ok) throw new Error('PDF generation failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'OfferGuard-Report.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert('Could not generate PDF report: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = prev;
+  }
 }
 
 function updateSearchLink(company){
@@ -364,10 +526,7 @@ function setMode(next){
   });
   const panel = $('#file-panel');
   const input = $('#file-input');
-  if(mode === 'text'){
-    panel.hidden = true;
-    return;
-  }
+  if(mode === 'text'){ panel.hidden = true; return; }
   panel.hidden = false;
   if(mode === 'image'){
     $('#dz-title').textContent = 'Upload, drop, or paste an image';
@@ -375,13 +534,14 @@ function setMode(next){
     input.accept = 'image/*';
   } else {
     $('#dz-title').textContent = 'Upload or drop a PDF offer letter';
-    $('#dz-sub').textContent = 'Select a PDF document. Selectable text is extracted locally in Python with no external uploads.';
+    $('#dz-sub').textContent = 'Select a PDF document. Selectable text is extracted locally with no external uploads.';
     input.accept = '.pdf,application/pdf';
   }
 }
 
 function clearFile(){
   if(currentFileUrl){ URL.revokeObjectURL(currentFileUrl); currentFileUrl = null; }
+  currentDocName = 'Pasted Text';
   $('#file-input').value = '';
   $('#dz-preview').innerHTML = '';
   $('#dz-preview').hidden = true;
@@ -418,26 +578,24 @@ async function handleFile(file){
   if(!file) return;
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
   const isImg = file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i.test(file.name);
-  if(mode === 'pdf' && !isPdf){
-    setFileStatus('Please choose a PDF file (.pdf).', 'err');
-    return;
-  }
+  if(mode === 'pdf' && !isPdf){ setFileStatus('Please choose a PDF file (.pdf).', 'err'); return; }
   if(mode === 'image' && !isImg){
     if(isPdf){ setMode('pdf'); }
     else { setFileStatus('Please choose an image file (PNG, JPG, WebP, BMP).', 'err'); return; }
   }
   clearFile();
+  currentDocName = file.name || (isPdf ? 'offer.pdf' : 'offer.png');
   const preview = $('#dz-preview');
   if(isImg){
     currentFileUrl = URL.createObjectURL(file);
     const img = document.createElement('img');
     img.src = currentFileUrl;
-    img.alt = file.name || 'Uploaded offer image';
+    img.alt = currentDocName;
     preview.appendChild(img);
   } else {
     const badge = document.createElement('div');
     badge.className = 'dz-file';
-    badge.textContent = `${file.name} (${formatBytes(file.size)})`;
+    badge.textContent = `${currentDocName} (${formatBytes(file.size)})`;
     preview.appendChild(badge);
   }
   preview.hidden = false;
@@ -449,17 +607,10 @@ async function handleFile(file){
     const res = await fetch('/api/extract', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        kind: isPdf ? 'pdf' : 'image',
-        filename: file.name || (isPdf ? 'offer.pdf' : 'offer.png'),
-        data_base64: dataUrl
-      })
+      body: JSON.stringify({kind: isPdf ? 'pdf' : 'image', filename: currentDocName, data_base64: dataUrl})
     });
     const out = await res.json();
-    if(!res.ok){
-      setFileStatus(out.note || out.error || 'Extraction failed.', 'err');
-      return;
-    }
+    if(!res.ok){ setFileStatus(out.note || out.error || 'Extraction failed.', 'err'); return; }
     if(out.ok && out.text){
       $('#text').value = out.text;
       countChars();
@@ -484,15 +635,12 @@ async function run(opts = {}){
   }
   showHint('');
   const goBtn = $('#go');
+  const prog = $('#progress-wrap');
   const prevHtml = goBtn.innerHTML;
   goBtn.disabled = true;
-  goBtn.textContent = 'Checking...';
-  const body = {
-    text: textVal,
-    company: $('#company').value,
-    gstin: $('#gstin').value,
-    checks: {}
-  };
+  goBtn.textContent = 'Analyzing...';
+  prog.classList.add('active');
+  const body = {text: textVal, company: $('#company').value, gstin: $('#gstin').value, checks: {}};
   if(!opts.resetManual){
     $('#report').querySelectorAll('input[type=checkbox]').forEach(cb => { body.checks[cb.dataset.rule] = cb.checked; });
   }
@@ -503,10 +651,11 @@ async function run(opts = {}){
     last = r;
     render(r);
   } catch (err) {
-    $('#report').innerHTML = `<div class="card"><div class="advice high">${svg('alert',17)}<div><span class="k">Error</span><p>Could not score this offer (${esc(err.message)}). Make sure the local server is running.</p></div></div></div>`;
+    $('#report').innerHTML = `<div class="card"><div class="advice high">${svg('alert',17)}<div><span class="k">Error</span><p>Could not score this offer (${esc(err.message)}). Make sure the server is running.</p></div></div></div>`;
   } finally {
     goBtn.disabled = false;
     goBtn.innerHTML = prevHtml;
+    prog.classList.remove('active');
   }
 }
 
@@ -526,14 +675,12 @@ async function loadSample(query){
     if(!res.ok) throw new Error('Could not load samples');
     const list = await res.json();
     let hit;
-    if(typeof query === 'number'){
-      hit = list[query - 1] || list[0];
-    } else {
-      hit = list.find(s => s.name.toLowerCase().includes(query)) || list[0];
-    }
+    if(typeof query === 'number') hit = list[query - 1] || list[0];
+    else hit = list.find(s => s.name.toLowerCase().includes(query)) || list[0];
     if(!hit) return;
     setMode('text');
     clearFile();
+    currentDocName = `Sample: ${hit.name}`;
     $('#company').value = '';
     $('#gstin').value = '';
     $('#text').value = hit.text;
@@ -547,34 +694,21 @@ async function loadSample(query){
   }
 }
 
-document.querySelectorAll('.tab[data-mode]').forEach(btn => {
-  btn.addEventListener('click', () => setMode(btn.dataset.mode));
-});
+document.querySelectorAll('.tab[data-mode]').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
 $('#btn-choose-file').onclick = () => $('#file-input').click();
 $('#btn-remove-file').onclick = () => clearFile();
-$('#file-input').addEventListener('change', e => {
-  if(e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
-});
+$('#file-input').addEventListener('change', e => { if(e.target.files && e.target.files[0]) handleFile(e.target.files[0]); });
 const dz = $('#file-panel');
 dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
-dz.addEventListener('drop', e => {
-  e.preventDefault();
-  dz.classList.remove('drag');
-  if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
-});
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
 document.addEventListener('paste', e => {
   const items = e.clipboardData && e.clipboardData.items;
   if(!items) return;
   for(const item of items){
     if(item.type && item.type.startsWith('image/')){
       const file = item.getAsFile();
-      if(file){
-        setMode('image');
-        handleFile(file);
-        e.preventDefault();
-        break;
-      }
+      if(file){ setMode('image'); handleFile(file); e.preventDefault(); break; }
     }
   }
 });

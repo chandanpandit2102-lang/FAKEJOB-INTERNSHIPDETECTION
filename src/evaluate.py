@@ -25,6 +25,7 @@ sys.path.insert(0, HERE)
 import score as scorer  # noqa: E402
 
 CSV_PATH = os.path.join(ROOT, "data", "seed_indian.csv")
+REPORT_PATH = os.path.join(ROOT, "eval", "holdout_report.md")
 THRESHOLD = 50
 
 
@@ -86,12 +87,52 @@ def show(title: str, m: Dict[str, float], errors: List[Dict]) -> None:
             print(f"        fired: {', '.join(e['flags']) or 'nothing'}")
 
 
+def write_holdout_report(hold_metrics: Dict[str, float], hold_errors: List[Dict],
+                         path: str = REPORT_PATH) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    genuine_n = hold_metrics["fp"] + hold_metrics["tn"]
+    lines = [
+        "# Holdout Evaluation Report",
+        "",
+        f"Threshold: `{THRESHOLD}+` (High / Very high).",
+        "",
+        "## Confusion matrix (holdout)",
+        "",
+        "| Metric | Value |",
+        "| --- | --- |",
+        f"| Holdout rows | {hold_metrics['n']} |",
+        f"| True positives (scam flagged) | {hold_metrics['tp']} |",
+        f"| False negatives (scam missed) | {hold_metrics['fn']} |",
+        f"| False positives (genuine flagged) | {hold_metrics['fp']} of {genuine_n} |",
+        f"| True negatives (genuine passed) | {hold_metrics['tn']} |",
+        f"| Precision (fraud) | {hold_metrics['precision']:.2f} |",
+        f"| Recall (fraud) | {hold_metrics['recall']:.2f} |",
+        f"| F1 (fraud) | {hold_metrics['f1']:.2f} |",
+        f"| Accuracy | {hold_metrics['accuracy']:.2f} |",
+        "",
+        "## Error analysis (up to 10 mistakes)",
+        "",
+    ]
+    if not hold_errors:
+        lines.append("No mistakes on the holdout split.")
+    else:
+        for e in hold_errors[:10]:
+            lines.append(
+                f"- `[{e['label']} -> {e['score']}]` `{e['id']}` — "
+                f"{e['why'] or 'no reason recorded'} (fired: {', '.join(e['flags']) or 'none'})"
+            )
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", type=float, default=0.6,
                     help="fraction of rows used for tuning; the rest is the holdout (default 0.6)")
     ap.add_argument("--csv", default=CSV_PATH)
     ap.add_argument("--show-errors", action="store_true")
+    ap.add_argument("--write-report", action="store_true",
+                    help="write holdout metrics and error analysis to eval/holdout_report.md")
     args = ap.parse_args()
 
     rows = load_rows(args.csv)
@@ -129,6 +170,10 @@ def main() -> int:
           f"recall {m['recall']:.2f}  F1 {m['f1']:.2f}")
     print(f"  false positives on genuine postings: {m['fp']} of "
           f"{m['fp'] + m['tn']} genuine rows")
+    if args.write_report:
+        hold_errors = [r for r in hold if (r["label"] == "scam") != (r["score"] >= THRESHOLD)]
+        write_holdout_report(m, hold_errors)
+        print(f"Wrote {os.path.relpath(REPORT_PATH, ROOT)}")
     return 0
 
 

@@ -9,13 +9,17 @@ No installs, no server to configure, no internet needed.
 from __future__ import annotations
 
 import base64
+import contextlib
+import hashlib
 import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
+import textwrap
 import threading
 import webbrowser
 import zlib
@@ -30,6 +34,66 @@ sys.path.insert(0, HERE)
 import score as scorer  # noqa: E402
 
 PORT = int(os.environ.get("PORT", "8000"))
+DB_PATH = "/tmp/history.db" if os.environ.get("VERCEL") else os.path.join(ROOT, "data", "history.db")
+_DB_LOCK = threading.Lock()
+
+
+def _init_db(db_path: str = DB_PATH) -> None:
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    with contextlib.closing(sqlite3.connect(db_path)) as conn:
+        with conn:
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS checks (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                    text_hash TEXT NOT NULL,
+                    characters INTEGER NOT NULL,
+                    score INTEGER NOT NULL,
+                    rules_score INTEGER NOT NULL,
+                    model_prob REAL,
+                    band TEXT NOT NULL,
+                    flag_ids TEXT NOT NULL
+                )"""
+            )
+
+
+def log_check(text: str, result: dict, db_path: str = DB_PATH) -> None:
+    if not (text or "").strip():
+        return
+    text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+    flag_ids = ",".join(f["id"] for f in result.get("flags", []))
+    with _DB_LOCK:
+        _init_db(db_path)
+        with contextlib.closing(sqlite3.connect(db_path)) as conn:
+            with conn:
+                conn.execute(
+                    """INSERT INTO checks (text_hash, characters, score, rules_score, model_prob, band, flag_ids)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        text_hash,
+                        int(result.get("characters", len(text))),
+                        int(result.get("score", 0)),
+                        int(result.get("rules_score", result.get("score", 0))),
+                        result.get("model_prob"),
+                        str(result.get("band", "Low")),
+                        flag_ids,
+                    ),
+                )
+
+
+def recent_checks(limit: int = 20, db_path: str = DB_PATH) -> List[dict]:
+    if not os.path.exists(db_path):
+        return []
+    with _DB_LOCK:
+        _init_db(db_path)
+        with contextlib.closing(sqlite3.connect(db_path)) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """SELECT id, created_at, text_hash, characters, score, rules_score, model_prob, band, flag_ids
+                   FROM checks ORDER BY id DESC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+    return [dict(r) for r in rows]
 
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
@@ -195,6 +259,138 @@ def extract_image_text(data: bytes, filename: str = "upload.png") -> tuple[str, 
     return "", "Offline OCR is not available for this image. Read the preview above and type or paste the text into the box below."
 
 
+def _pdf_safe(text: str) -> str:
+    s = (text or "").replace("₹", "Rs ").replace("—", "-").replace("–", "-").replace("·", "|")
+    s = s.encode("latin-1", errors="replace").decode("latin-1")
+    return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def build_report_pdf(result: dict, document_name: str = "Pasted Text") -> bytes:
+    """Build a multi-page PDF analysis report using only Python standard library."""
+    ent = result.get("entities", {})
+    chk = result.get("checklists", {})
+    recs = result.get("recommendations", [])
+    params = result.get("parameters", [])
+
+    raw_lines: List[Tuple[str, bool]] = [
+        ("OfferGuard - Fake Job and Internship Detection Report", True),
+        (f"Uploaded Document: {document_name or 'Pasted Text'}", False),
+        (f"Detected Document Type: {result.get('document_type_label', 'Unknown')}", False),
+        (f"Genuineness Score: {result.get('genuineness_score', 100 - result.get('score', 0))} / 100 "
+         f"({result.get('genuineness_band', '')})", True),
+        (f"Fraud-Risk Score: {result.get('score', 0)} / 100 ({result.get('band', 'Low')})", False),
+        ("", False),
+        ("Extracted Company & Offer Details", True),
+        (f"Company: {ent.get('company') or 'Not provided'}  |  Domain: {ent.get('domain') or 'Not provided'}", False),
+        (f"Recruiter: {', '.join(ent.get('recruiter_names') or []) or 'Not provided'}", False),
+        (f"Job Title: {', '.join(ent.get('job_titles') or []) or 'Not provided'}", False),
+        (f"Email(s): {', '.join(ent.get('emails') or []) or 'Not provided'}", False),
+        (f"Phone(s): {', '.join(ent.get('phones') or []) or 'Not provided'}", False),
+        (f"Salary/Stipend: {', '.join(ent.get('money') or []) or 'Not provided'}", False),
+        (f"Location: {', '.join(ent.get('locations') or []) or 'Not provided'}  |  "
+         f"GSTIN: {ent.get('gstin') or 'Not provided'}", False),
+        ("", False),
+        (f"Correct Details ({len(chk.get('correct', []))})", True),
+    ]
+    for item in chk.get("correct", []):
+        raw_lines.append((f"[OK] {item['name']}: {item['value']} - {item['reason']}", False))
+    if not chk.get("correct"):
+        raw_lines.append(("None identified.", False))
+
+    raw_lines.append(("", False))
+    raw_lines.append((f"Incorrect or Suspicious Details ({len(chk.get('suspicious', []))})", True))
+    for item in chk.get("suspicious", []):
+        raw_lines.append((f"[RISK] {item['name']}: {item['value']} - {item['reason']}", False))
+    if not chk.get("suspicious"):
+        raw_lines.append(("None detected.", False))
+
+    raw_lines.append(("", False))
+    raw_lines.append((f"Missing / Unverified Details ({len(chk.get('missing', []))})", True))
+    for item in chk.get("missing", []):
+        raw_lines.append((f"[MISSING] {item['name']}: {item['reason']}", False))
+    if not chk.get("missing"):
+        raw_lines.append(("None missing.", False))
+
+    raw_lines.append(("", False))
+    raw_lines.append(("Recommended Actions & Corrections", True))
+    for r in recs[:12]:
+        raw_lines.append((f"- {r['parameter']}: {r['recommendation']}", False))
+
+    raw_lines.append(("", False))
+    raw_lines.append(("Parameter-Wise Verification Sources", True))
+    for p in params:
+        if p.get("relevant"):
+            raw_lines.append((f"- {p['name']} [{p['status'].upper()}]: {p['source']}", False))
+
+    raw_lines.append(("", False))
+    raw_lines.append(("Disclaimer & Assessment", True))
+    raw_lines.append((
+        "OfferGuard reports risk indicators and verification checklists, not legal proof. "
+        "Missing details alone do not mean an offer is fake. If money has moved, call 1930, "
+        "file at cybercrime.gov.in, or report on sancharsaathi.gov.in.",
+        False,
+    ))
+
+    wrapped: List[Tuple[str, bool]] = []
+    for text, bold in raw_lines:
+        if not text:
+            wrapped.append(("", False))
+            continue
+        for sub in textwrap.wrap(text, width=88, break_long_words=True):
+            wrapped.append((sub, bold))
+
+    lines_per_page = 48
+    pages = [wrapped[i:i + lines_per_page] for i in range(0, len(wrapped), lines_per_page)] or [[("", False)]]
+
+    # Build PDF objects: 1=Catalog, 2=Pages, 3=Font Regular, 4=Font Bold, then pairs of (Page, Content)
+    objects: List[bytes] = []
+    page_obj_ids: List[int] = []
+    next_id = 5
+    page_entries: List[Tuple[int, int, bytes]] = []
+    for page_lines in pages:
+        stream_cmds = ["BT", "/F1 10 Tf", "50 760 Td", "14 TL"]
+        for line, bold in page_lines:
+            font = "/F2 11 Tf" if bold else "/F1 10 Tf"
+            stream_cmds.append(f"{font} ({_pdf_safe(line)}) Tj T*")
+        stream_cmds.append("ET")
+        stream_data = "\n".join(stream_cmds).encode("latin-1")
+        page_id = next_id
+        content_id = next_id + 1
+        next_id += 2
+        page_obj_ids.append(page_id)
+        page_entries.append((page_id, content_id, stream_data))
+
+    kids = " ".join(f"{pid} 0 R" for pid in page_obj_ids)
+    objects.append(b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    objects.append(f"2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {len(page_obj_ids)} >>\nendobj\n".encode("ascii"))
+    objects.append(b"3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n")
+    objects.append(b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n")
+    for page_id, content_id, stream_data in page_entries:
+        objects.append(
+            f"{page_id} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {content_id} 0 R >>\nendobj\n".encode("ascii")
+        )
+        objects.append(
+            f"{content_id} 0 obj\n<< /Length {len(stream_data)} >>\nstream\n".encode("ascii")
+            + stream_data
+            + b"\nendstream\nendobj\n"
+        )
+
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objects:
+        offsets.append(len(pdf))
+        pdf.extend(obj)
+    xref_pos = len(pdf)
+    pdf.extend(f"xref\n0 {len(offsets)}\n0000000000 65535 f \n".encode("ascii"))
+    for off in offsets[1:]:
+        pdf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    pdf.extend(
+        f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(pdf)
+
+
 def load_samples():
     out = []
     d = os.path.join(ROOT, "samples")
@@ -237,11 +433,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             self._send(200, json.dumps({"ok": True}), "application/json")
             return
+        if path == "/api/history":
+            self._send(200, json.dumps(recent_checks()), "application/json")
+            return
         self._send(404, json.dumps({"error": "not found"}), "application/json")
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path not in ("/api/score", "/api/extract"):
+        if path not in ("/api/score", "/api/extract", "/api/report-pdf"):
             self._send(404, json.dumps({"error": "not found"}), "application/json")
             return
         try:
@@ -282,11 +481,31 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, json.dumps({"ok": False, "text": "", "note": "Unsupported file kind."}), "application/json")
             return
 
+        if path == "/api/report-pdf":
+            text = payload.get("text", "")
+            checks = payload.get("checks", {}) or {}
+            company = payload.get("company", "") or ""
+            gstin = payload.get("gstin", "") or ""
+            doc_name = payload.get("document_name") or "Pasted Text"
+            result = scorer.score_text(text, checks, company=company, gstin=gstin)
+            pdf_bytes = build_report_pdf(result, document_name=doc_name)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Disposition", 'attachment; filename="OfferGuard-Report.pdf"')
+            self.send_header("Content-Length", str(len(pdf_bytes)))
+            self.end_headers()
+            self.wfile.write(pdf_bytes)
+            return
+
         text = payload.get("text", "")
         checks = payload.get("checks", {}) or {}
         company = payload.get("company", "") or ""
         gstin = payload.get("gstin", "") or ""
         result = scorer.score_text(text, checks, company=company, gstin=gstin)
+        try:
+            log_check(text, result)
+        except Exception:  # noqa: BLE001
+            pass
         self._send(200, json.dumps(result), "application/json")
 
 

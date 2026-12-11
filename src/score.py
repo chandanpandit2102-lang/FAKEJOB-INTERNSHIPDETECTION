@@ -8,7 +8,9 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional
 
+import analyze
 import extract
+import model
 import rules
 
 NEGATION_RE = re.compile(
@@ -98,8 +100,23 @@ def company_guess(text: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def fuse_score(rules_score: int, model_prob: Optional[float], decisive: bool) -> int:
+    """Fuse rules score (60%) with model probability (40%), preserving the decisive floor."""
+    if model_prob is None:
+        score = rules_score
+    else:
+        prob_pct = max(0.0, min(1.0, float(model_prob))) * 100.0
+        score = int(round(0.60 * rules_score + 0.40 * prob_pct))
+    score = max(0, min(100, score))
+    if decisive:
+        score = max(score, DECISIVE_FLOOR)
+    return score
+
+
 def score_text(text: str, manual: Optional[Dict[str, bool]] = None,
-               company: str = "", gstin: str = "") -> Dict:
+               company: str = "", gstin: str = "",
+               use_model: bool = True,
+               model_prob: Optional[float] = None) -> Dict:
     text = (text or "").replace("\r\n", "\n")
     manual = manual or {}
     company = (company or "").strip()
@@ -156,9 +173,15 @@ def score_text(text: str, manual: Optional[Dict[str, bool]] = None,
 
     raw_total = sum(f["points"] for f in flags)
     decisive = any(rules.BY_ID[f["id"]].decisive for f in flags if f["id"] in rules.BY_ID)
-    score = min(100, raw_total)
+    rules_score = min(100, raw_total)
     if decisive:
-        score = max(score, DECISIVE_FLOOR)
+        rules_score = max(rules_score, DECISIVE_FLOOR)
+
+    resolved_prob: Optional[float] = None
+    if text.strip() and use_model:
+        resolved_prob = model_prob if model_prob is not None else model.predict_proba(text)
+
+    score = fuse_score(rules_score, resolved_prob, decisive) if text.strip() else 0
 
     by_group: Dict[str, int] = {}
     for f in flags:
@@ -182,8 +205,11 @@ def score_text(text: str, manual: Optional[Dict[str, bool]] = None,
     gstin = gstin or extract.find_gstin(text)
     gst_state = extract.gstin_status(gstin)
 
-    return {
+    result = {
         "score": score if text.strip() else 0,
+        "rules_score": rules_score if text.strip() else 0,
+        "model_prob": round(resolved_prob, 4) if resolved_prob is not None else None,
+        "fusion": "60% rules + 40% model" if resolved_prob is not None else "rules only",
         "raw_total": raw_total,
         "capped": raw_total > 100,
         "band": band,
@@ -221,3 +247,6 @@ def score_text(text: str, manual: Optional[Dict[str, bool]] = None,
         },
         "characters": len(text),
     }
+    if text.strip():
+        result.update(analyze.build_analysis(text, result))
+    return result

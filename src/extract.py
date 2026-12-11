@@ -164,3 +164,94 @@ def registrable_domain(domain: str) -> str:
 def first_domain(text: str) -> str:
     ds = domains(text)
     return ds[0] if ds else ""
+
+
+def detect_document_type(text: str) -> str:
+    """Classify the uploaded text into internship_offer, job_offer, recruitment_email, or job_description."""
+    low = (text or "").lower()
+    is_intern = "intern" in low or "stipend" in low
+    is_offer = any(k in low for k in (
+        "offer letter", "congratulations", "selected for", "pleased to offer",
+        "confirm your seat", "joining date", "offer of employment", "date of joining",
+    ))
+    is_email = any(k in low for k in ("dear ", "regards,", "sincerely,", "subject:", "hi, i am", "hello "))
+    if is_intern and is_offer:
+        return "internship_offer"
+    if is_offer:
+        return "job_offer"
+    if is_email:
+        return "recruitment_email"
+    return "job_description"
+
+
+def recruiter_names(text: str) -> List[str]:
+    patterns = [
+        r"(?:i am|this is|myself)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s+(?:from|at|with)\b",
+        r"(?:regards|sincerely|thanks|warm regards),?\s*\n+\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)",
+        r"(?:recruiter|hr|hiring manager|contact person)\s*[:\-]\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)",
+    ]
+    out: List[str] = []
+    for pat in patterns:
+        for m in re.finditer(pat, text or ""):
+            name = m.group(1).strip()
+            if name and name not in out and name.lower() not in ("team", "hr", "hiring"):
+                out.append(name)
+    return out[:3]
+
+
+def job_titles(text: str) -> List[str]:
+    patterns = [
+        r"(?:selected for|offer for|role of|position of|hiring for|opening for)\s+(?:a|an|the)?\s*([A-Za-z][A-Za-z0-9 /&\-]{2,48}?(?:intern(?:ship)?|engineer|developer|analyst|executive|trainee|associate|manager|designer|consultant))",
+        r"^([A-Z][A-Za-z0-9 /&\-]{2,48}?(?:Intern(?:ship)?|Engineer|Developer|Analyst|Executive|Trainee|Associate|Manager))\b",
+    ]
+    out: List[str] = []
+    for pat in patterns:
+        for m in re.finditer(pat, text or "", re.IGNORECASE | re.MULTILINE):
+            title = re.sub(r"\s+", " ", m.group(1)).strip(" .,-:")
+            if title and title.lower() not in [x.lower() for x in out]:
+                out.append(title)
+    return out[:3]
+
+
+def joining_dates(text: str) -> List[str]:
+    patterns = [
+        r"(?:joining date|date of joining|start date|join on|commencing on)\s*[:\-]?\s*([A-Za-z0-9,/\-\s]{4,24})",
+        r"\b(\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{2,4})\b",
+        r"\b(immediate\s+joining)\b",
+    ]
+    out: List[str] = []
+    for pat in patterns:
+        for m in re.finditer(pat, text or "", re.IGNORECASE):
+            val = re.sub(r"\s+", " ", m.group(1)).strip(" .,:;-")
+            if val and val not in out:
+                out.append(val)
+    return out[:3]
+
+
+def durations(text: str) -> List[str]:
+    out: List[str] = []
+    for m in re.finditer(r"\b(\d{1,2}\s*(?:-|to)?\s*(?:week|weeks|month|months|year|years))\b", text or "", re.IGNORECASE):
+        val = re.sub(r"\s+", " ", m.group(1)).strip()
+        if val not in out:
+            out.append(val)
+    return out[:3]
+
+
+def office_locations(text: str) -> List[str]:
+    low = (text or "").lower()
+    found = [w.title() for w in WINDOWS if w in low]
+    return list(dict.fromkeys(found))[:4]
+
+
+def grammar_issues(text: str) -> List[str]:
+    issues: List[str] = []
+    if re.search(r"!{2,}", text or ""):
+        issues.append("Repeated exclamation marks (e.g. '!!') used for emphasis.")
+    caps = re.findall(r"\b[A-Z]{5,}\b", text or "")
+    # Ignore standard acronyms like GSTIN, INDIA, LIMITED
+    caps = [c for c in caps if c not in {"GSTIN", "INDIA", "LIMITED", "URGENT", "HTTPS"}][:3]
+    if len(re.findall(r"\b(?:URGENT|CONGRATULATIONS|GUARANTEED|LIMITED|IMMEDIATE|HIRING)\b", text or "")) >= 2:
+        issues.append("Multiple ALL-CAPS urgency/marketing words.")
+    if re.search(r"\b(?:kindly\s+do\s+the\s+needful|revert\s+back\s+urgent|pay\s+fast)\b", text or "", re.IGNORECASE):
+        issues.append("Non-standard phrasing typical of mass-forwarded templates.")
+    return issues
